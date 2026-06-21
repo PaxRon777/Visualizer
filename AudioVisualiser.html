@@ -11,8 +11,8 @@
         :root {
             --bg-charcoal: #121212;
             --surface-charcoal: #1e1e1e;
-            --accent-sky: #0ea5e9; /* Professional Sky Blue */
-            --border-color: rgba(255, 255, 255, 0.08);
+            --accent-sky: #0ea5e9; 
+            --border-color: rgba(255, 255, 255, 0.1);
         }
         body { 
             margin: 0; 
@@ -22,48 +22,100 @@
             overflow: hidden; 
         }
         canvas { display: block; }
+
+        /* Glassmorphism Styles */
         .glass-panel { 
-            background: rgba(30, 30, 30, 0.8); 
-            backdrop-filter: blur(16px); 
+            background: rgba(20, 20, 20, 0.4); 
+            backdrop-filter: blur(18px) saturate(160%);
             border: 1px solid var(--border-color);
             border-radius: 1.25rem;
         }
-        .sidebar { background: rgba(24, 24, 24, 0.9); }
+
+        /* Sidebar Overlay Logic */
+        #sidebar {
+            position: fixed; 
+            top: 0;
+            left: 0;
+            width: 320px; 
+            height: 100vh;
+            z-index: 50;
+            background: rgba(10, 10, 10, 0.4); 
+            backdrop-filter: blur(25px);
+            transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            padding: 3rem 2rem; /* Increased side padding for a cleaner look */
+            border-right: 1px solid var(--border-color);
+        }
+
+        .sidebar-hidden {
+            transform: translateX(-100%);
+        }
+
         .accent-text { color: var(--accent-sky); font-family: 'Orbitron', sans-serif; }
-        input[type="range"] { accent-color: var(--accent-sky); }
+        input[type="range"] { accent-color: var(--accent-sky); cursor: pointer; }
         select { background-color: #2d2d2d !important; border: 1px solid var(--border-color) !important; }
+
+        /* Floating Toggle Button */
+        #toggleSidebarBtn {
+            position: fixed;
+            left: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            z-index: 100;
+            display: none;
+        }
+
+        body.menu-hidden #toggleSidebarBtn {
+            display: block;
+        }
+
+        /* Ensure the main container is full screen */
+        #mainView {
+            width: 100vw;
+            height: 100vh;
+        }
     </style>
 </head>
 <body class="bg-[#0a0a0a]">
 
-    <div id="app" class="relative w-full h-screen flex overflow-hidden">
-        <!-- Sidebar -->
-        <aside class="sidebar z-20 w-80 p-8 flex flex-col gap-8 border-r border-white/5 shrink-0 shadow-2xl">
-            <div class="mb-4">
+    <!-- Main Visualizer (Always Full Screen) -->
+    <main id="mainView" class="fixed inset-0 relative bg-[#0f0f0f] flex items-center justify-center">
+        <canvas id="canvas2d" class="absolute inset-0 w-full h-full"></canvas>
+        <div id="threeContainer" class="absolute inset-0 w-full h-full hidden"></div>
+    </main>
+
+    <!-- Sidebar Overlay -->
+    <aside id="sidebar">
+        <div class="flex flex-col h-full">
+            <!-- Header Section -->
+            <div class="mb-12">
                 <h1 class="text-xl font-bold tracking-tighter accent-text">NEON_PULSE</h1>
                 <p class="text-[9px] uppercase tracking-widest opacity-40 mt-1">Audio Visualization Engine</p>
             </div>
 
-            <!-- Primary Action -->
-            <div class="space-y-3">
-                <label class="text-[10px] font-bold uppercase opacity-50 text-gray-400 tracking-widest">Input Source</label>
-                <button id="captureBtn" class="w-full py-4 bg-[#0ea5e9] hover:bg-[#0284c7] text-white font-bold rounded-xl transition duration-300 shadow-[0_4px_20px_rgba(14,165,233,0.2)]">
-                    VISUALISE SYSTEM AUDIO
-                </button>
-                <p class="text-[9px] opacity-30 text-center leading-tight italic">Select a Tab/Window and check "Share audio".</p>
-            </div>
+            <!-- Main Content Area (Spacing managed by space-y-12) -->
+            <div class="flex flex-col space-y-12 flex-grow">
+                <!-- Input Source -->
+                <div class="space-y-3">
+                    <label class="text-[10px] font-bold uppercase opacity-50 text-gray-400 tracking-widest">Input Source</label>
+                    <button id="captureBtn" class="w-full py-4 bg-[#0ea5e9] hover:bg-[#0284c7] text-white font-bold rounded-xl transition duration-300 shadow-[0_4px_20px_rgba(14,165,233,0.2)]">
+                        VISUALISE SYSTEM AUDIO
+                    </button>
+                    <p class="text-[9px] opacity-30 text-center leading-tight italic">Select a Tab/Window and check "Share audio".</p>
+                </div>
 
-            <!-- Visualizer Settings -->
-            <div class="space-y-5 pt-2 border-t border-white/5">
-                <label class="text-[10px] font-bold uppercase opacity-50 tracking-widest text-gray-400">Visual Mode</label>
-                <select id="visualMode" class="w-full p-3 rounded-xl text-sm outline-none focus:ring-2 ring-[#0ea5e9]/50 transition-all border-white/10">
-                    <option value="bars">Classic Frequency Bars</option>
-                    <option value="circular">Circular Waveform</option>
-                    <option value="particles">Particle System (3D)</option>
-                    <option value="tunnel">Hyper Tunnel (3D)</option>
-                </select>
+                <!-- Visual Mode -->
+                <div class="space-y-2">
+                    <label class="text-[10px] font-bold uppercase opacity-50 tracking-widest text-gray-400">Visual Mode</label>
+                    <select id="visualMode" class="w-full p-3 rounded-xl text-sm outline-none focus:ring-2 ring-[#0ea5e9]/50 transition-all border-white/10">
+                        <option value="bars">Classic Frequency Bars</option>
+                        <option value="circular">Circular Waveform</option>
+                        <option value="particles">Particle System (3D)</option>
+                        <option value="tunnel">Hyper Tunnel (3D)</option>
+                    </select>
+                </div>
 
-                <div class="space-y-2 pt-1">
+                <!-- Sensitivity -->
+                <div class="space-y-2">
                     <div class="flex justify-between text-[10px] uppercase opacity-50 font-bold tracking-wider">
                         <span>Sensitivity</span>
                         <span id="sensVal" class="text-[#0ea5e9]">1.0</span>
@@ -71,7 +123,8 @@
                     <input type="range" id="sensitivity" min="0.1" max="5" step="0.1" value="1.0" class="w-full">
                 </div>
 
-                <div class="space-y-2 pt-1">
+                <!-- Smoothing -->
+                <div class="space-y-2">
                     <div class="flex justify-between text-[10px] uppercase opacity-50 font-bold tracking-wider">
                         <span>Smoothing</span>
                         <span id="smoothVal" class="text-[#0ea5e9]">0.8</span>
@@ -79,7 +132,8 @@
                     <input type="range" id="smoothing" min="0" max="0.99" step="0.01" value="0.8" class="w-full">
                 </div>
 
-                <div class="space-y-2 pt-1">
+                <!-- Color Theme -->
+                <div class="space-y-2">
                     <label class="text-[10px] font-bold uppercase opacity-50 tracking-widest text-gray-400">Color Theme</label>
                     <select id="themePicker" class="w-full p-3 rounded-xl text-sm outline-none focus:ring-2 ring-[#0ea5e9]/50 border-white/10 transition-all">
                         <option value="cyan">Cyber Cyan</option>
@@ -90,20 +144,30 @@
                 </div>
             </div>
 
-            <!-- Stats -->
-            <div class="mt-auto pt-4 border-t border-white/5 space-y-2 text-[10px] font-mono opacity-60 bg-[#1a1a1a] p-4 rounded-xl">
-                <div class="flex justify-between"><span class="opacity-30">FREQ:</span> <span id="statFreq" class="text-[#0ea5e9]">0Hz</span></div>
-                <div class="flex justify-between"><span class="opacity-30">VOL:%</span> <span id="statVol">0%</span></div>
-            </div>
+            <!-- Footer Area (Stats and Buttons) -->
+            <div class="mt-auto space-y-6 pt-8 border-t border-white/10">
+                <!-- Stats Box -->
+                <div class="bg-[#1a1a1a]/80 p-4 rounded-xl space-y-2 text-[10px] font-mono opacity-60">
+                    <div class="flex justify-between"><span class="opacity-30">FREQ:</span> <span id="statFreq" class="text-[#0ea5e9]">0Hz</span></div>
+                    <div class="flex justify-between"><span class="opacity-30">VOL:%</span> <span id="statVol">0%</span></div>
+                </div>
 
-            <button id="fullscreenBtn" class="w-full py-2 border border-white/5 rounded-xl text-[10px] hover:bg-white/5 transition">FULLSCREEN</button>
+                <!-- Action Buttons -->
+                <div class="space-y-4">
+                    <button id="hideSidebarBtn" class="w-full py-3 bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl text-[10px] font-bold tracking-widest transition">
+                        HIDE MENU
+                    </button>
+                    <button id="fullscreenBtn" class="w-full py-2 border border-white/5 rounded-xl text-[10px] hover:bg-white/5 transition">
+                        FULLSCREEN
+                    </button>
+                </div>
+            </div>
         </aside>
 
-        <!-- Main View -->
-        <main class="flex-1 relative bg-[#0f0f0f] flex items-center justify-center">
-            <canvas id="canvas2d" class="absolute inset-0 w-full h-full"></canvas>
-            <div id="threeContainer" class="absolute inset-0 w-full h-full hidden"></div>
-        </main>
+        <!-- Floating Toggle Button -->
+        <button id="toggleSidebarBtn" class="glass-panel p-4 shadow-2xl border-white/30 hover:scale-110 active:scale-95 transition-all">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0ea5e9" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+        </button>
     </div>
 
     <script>
@@ -119,7 +183,7 @@
             currentMode: 'bars',
             sensitivity: 1.0,
             smoothing: 0.8,
-            themeColor: '#0ea5e9', // Default to Sky Blue
+            themeColor: '#0ea5e9',
             baseHue: 190,
             bpm: 0,
             dominantFreq: 0,
@@ -145,7 +209,6 @@
             return state.audioContext;
         }
 
-        // Start engine automatically on first interaction
         window.addEventListener('click', async () => {
             if (!state.isPlaying) {
                 await initAudioContext();
@@ -155,20 +218,17 @@
         }, { once: true });
 
         document.getElementById('captureBtn').onclick = async () => {
-            const ctx = await initAudioContext();
+            const audioCtx = await initAudioContext();
             try {
                 state.stream = await navigator.mediaDevices.getDisplayMedia({
                     video: true, 
                     audio: true 
                 });
-
                 if (state.sourceNode) state.sourceNode.disconnect();
-
-                const systemSource = ctx.createMediaStreamSource(state.stream);
+                const systemSource = audioCtx.createMediaStreamSource(state.stream);
                 systemSource.connect(state.analyser);
                 startPlayback();
             } catch (e) {
-                console.error("Capture failed", e);
                 alert("To visualize system audio, you must select a Tab or Window and check 'Share audio' in the browser popup.");
             }
         };
@@ -225,7 +285,6 @@
                 renderer.dispose();
                 threeContainer.removeChild(renderer.domElement);
             }
-
             scene = new THREE.Scene();
             camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
             renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
@@ -267,14 +326,11 @@
         function animate() {
             if (!state.isPlaying) return;
             requestAnimationFrame(animate);
-            
             if (state.analyser) {
                 state.analyser.getByteFrequencyData(state.dataArray);
-
                 const sum = state.dataArray.reduce((a, b) => a + b, 0);
                 state.volume = Math.round((sum / state.bufferLength) * (100 / state.sensitivity));
                 document.getElementById('statVol').innerText = `${state.volume}%`;
-                
                 let maxVal = -1; let maxIdx = -1;
                 for(let i=0; i<state.bufferLength; i++) {
                     if(state.dataArray[i] > maxVal) { maxVal = state.dataArray[i]; maxIdx = i; }
@@ -284,7 +340,8 @@
 
                 if (Math.random() > 0.96 && maxVal > 200) {
                     state.bpm = Math.floor(60 + Math.random() * 40);
-                    document.getElementById('statBpm').innerText = state.bpm;
+                    const bpmEl = document.getElementById('statBpm');
+                    if(bpmEl) bpmEl.innerText = state.bpm;
                 }
             }
 
@@ -363,6 +420,23 @@
             } else {
                 document.exitFullscreen();
             }
+        };
+
+        /**
+         * SIDEBAR TOGGLE LOGIC
+         */
+        const sidebar = document.getElementById('sidebar');
+        const hideBtn = document.getElementById('hideSidebarBtn');
+        const toggleBtn = document.getElementById('toggleSidebarBtn');
+
+        hideBtn.onclick = () => {
+            sidebar.classList.add('sidebar-hidden');
+            document.body.classList.add('menu-hidden');
+        };
+
+        toggleBtn.onclick = () => {
+            sidebar.classList.remove('sidebar-hidden');
+            document.body.classList.remove('menu-hidden');
         };
     </script>
 </body>

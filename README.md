@@ -8,6 +8,8 @@
 
 Whether you're looking to create reactive backgrounds for music production, live stream aesthetics, or just want to "see" your sound, NEON_PULSE provides a sleek, professional interface to do exactly that.
 
+![Alt Text](screenshot.jpg)
+
 ---
 
 ## ✨ Features
